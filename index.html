@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unimagined Products</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #f5f5f0; --card-bg: #ffffff; --text-primary: #1a1a1a;
+    --text-secondary: #6b6b6b; --text-tertiary: #999999; --accent: #e63e21;
+    --border: #e8e8e3; --shadow-hover: 0 12px 40px rgba(0,0,0,0.08);
+    --transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif; background: var(--bg);
+    color: var(--text-primary); line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 24px 48px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(245,245,240,0.85); backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);
+    transition: var(--transition);
+  }
+  nav.scrolled { padding: 16px 48px; }
+  .logo { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a {
+    font-size: 13px; color: var(--text-secondary); text-decoration: none;
+    letter-spacing: 0.5px; text-transform: uppercase; transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--text-primary); }
+  .filter-bar { display: flex; gap: 8px; }
+  .filter-btn {
+    padding: 6px 16px; font-size: 12px; font-family: 'Inter', sans-serif;
+    letter-spacing: 0.5px; text-transform: uppercase; background: transparent;
+    border: 1px solid var(--border); border-radius: 100px; color: var(--text-secondary);
+    cursor: pointer; transition: all 0.3s;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--text-primary); color: var(--bg); border-color: var(--text-primary);
+  }
+  .hero { padding: 180px 48px 80px; max-width: 900px; }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif; font-size: clamp(48px, 7vw, 80px);
+    font-weight: 300; line-height: 1.05; letter-spacing: -3px; margin-bottom: 24px;
+  }
+  .hero h1 em { font-style: italic; font-weight: 500; color: var(--accent); }
+  .hero p { font-size: 17px; color: var(--text-secondary); max-width: 480px; line-height: 1.7; font-weight: 300; }
+  .product-count {
+    margin-top: 40px; font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px; color: var(--text-tertiary); letter-spacing: 2px; text-transform: uppercase;
+  }
+  .product-count span { color: var(--text-primary); font-weight: 600; font-size: 28px; display: block; margin-bottom: 4px; letter-spacing: -1px; }
+  .grid-container { padding: 0 48px 120px; }
+  .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 2px; }
+  .product-card {
+    background: var(--card-bg); position: relative; overflow: hidden;
+    cursor: pointer; transition: all var(--transition); opacity: 0; transform: translateY(30px);
+  }
+  .product-card.visible { opacity: 1; transform: translateY(0); }
+  .product-card:hover { z-index: 2; box-shadow: var(--shadow-hover); }
+  .card-image { aspect-ratio: 4/3; overflow: hidden; position: relative; background: #eaeae5; }
+  .card-image canvas { width: 100% !important; height: 100% !important; display: block; }
+  .card-number {
+    position: absolute; top: 16px; left: 16px; font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px; font-weight: 500; color: rgba(0,0,0,0.25); letter-spacing: 1px; z-index: 2;
+  }
+  .card-body { padding: 20px 24px 24px; }
+  .card-category { font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
+  .card-title { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 500; letter-spacing: -0.3px; margin-bottom: 8px; transition: color 0.3s; }
+  .product-card:hover .card-title { color: var(--accent); }
+  .card-description { font-size: 13px; color: var(--text-secondary); line-height: 1.6; font-weight: 300; }
+  .card-footer { padding: 0 24px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .card-tag { font-size: 10px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); padding: 4px 10px; border: 1px solid rgba(230,62,33,0.2); border-radius: 100px; }
+  .card-arrow { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+  .card-arrow svg { width: 14px; height: 14px; stroke: var(--text-tertiary); transition: all 0.3s; transform: rotate(-45deg); }
+  .product-card:hover .card-arrow { background: var(--text-primary); border-color: var(--text-primary); }
+  .product-card:hover .card-arrow svg { stroke: white; transform: rotate(0deg); }
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0);
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none; transition: background 0.4s;
+  }
+  .modal-overlay.active { background: rgba(0,0,0,0.6); pointer-events: all; }
+  .modal {
+    background: var(--card-bg); border-radius: 8px; max-width: 640px;
+    width: 90%; max-height: 85vh; overflow-y: auto;
+    transform: translateY(40px) scale(0.95); opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .modal-overlay.active .modal { transform: translateY(0) scale(1); opacity: 1; }
+  .modal-3d-container { aspect-ratio: 16/10; background: #eaeae5; position: relative; }
+  .modal-3d-container canvas { width: 100% !important; height: 100% !important; display: block; }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px; width: 36px; height: 36px;
+    border-radius: 50%; background: rgba(255,255,255,0.9); border: none;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: var(--text-primary); transition: all 0.3s; z-index: 5;
+  }
+  .modal-close:hover { background: white; transform: scale(1.1); }
+  .modal-body { padding: 32px; }
+  .modal-category { font-size: 10px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+  .modal-title { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; margin-bottom: 16px; }
+  .modal-desc { font-size: 15px; color: var(--text-secondary); line-height: 1.8; font-weight: 300; margin-bottom: 24px; }
+  .modal-details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .modal-detail-label { font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 4px; }
+  .modal-detail-value { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 500; }
+  footer { padding: 48px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  footer p { font-size: 12px; color: var(--text-tertiary); letter-spacing: 0.5px; }
+  .manifesto { font-size: 12px; color: var(--text-secondary); max-width: 400px; text-align: right; line-height: 1.6; font-style: italic; font-weight: 300; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; } .nav-links { display: none; }
+    .hero { padding: 140px 24px 60px; } .grid-container { padding: 0 24px 80px; }
+    .product-grid { grid-template-columns: 1fr; }
+    footer { padding: 32px 24px; flex-direction: column; gap: 16px; }
+    .manifesto { text-align: left; }
+    .filter-bar { flex-wrap: wrap; padding: 0 24px; margin-bottom: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <div class="logo">Unimagined<span>.</span></div>
+  <div class="nav-links"><a href="#products">Archive</a><a href="#about">Manifesto</a></div>
+</nav>
+
+<section class="hero">
+  <h1>Objects that<br>shouldn't <em>exist</em></h1>
+  <p>A curated archive of products born from the space between absurdity and brilliance. Less ordinary. More everything else.</p>
+  <div class="product-count"><span id="countDisplay">00</span>Products Catalogued</div>
+</section>
+
+<div class="filter-bar" id="filters">
+  <div class="filter-btn active" data-filter="all">All</div>
+  <div class="filter-btn" data-filter="play">Play</div>
+  <div class="filter-btn" data-filter="carry">Carry</div>
+  <div class="filter-btn" data-filter="tool">Tool</div>
+  <div class="filter-btn" data-filter="home">Home</div>
+  <div class="filter-btn" data-filter="tech">Tech</div>
+</div>
+
+<div class="grid-container" id="products">
+  <div class="product-grid" id="productGrid"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-3d-container" id="modal3dContainer">
+      <button class="modal-close" id="modalClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-category" id="modalCategory"></div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-desc" id="modalDesc"></div>
+      <div class="modal-details">
+        <div><div class="modal-detail-label">Category</div><div class="modal-detail-value" id="modalCatDetail"></div></div>
+        <div><div class="modal-detail-label">Status</div><div class="modal-detail-value" id="modalStatus"></div></div>
+        <div><div class="modal-detail-label">Complexity</div><div class="modal-detail-value" id="modalComplexity"></div></div>
+        <div><div class="modal-detail-label">Delight Factor</div><div class="modal-detail-value" id="modalDelight"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer id="about">
+  <p>&copy; 2026 Unimagined Products</p>
+  <div class="manifesto">"Good design is as little design as possible. But sometimes, good design is a pizza-shaped handbag."</div>
+</footer>
+
+<script>
+// ─── DATA ───
+const products = [
+  { id:1, name:"Rolling Ruler", category:"tool", tag:"Precision",
+    description:"A wheel-based measuring device that rolls across any surface, translating rotational movement into precise linear measurements.",
+    longDesc:"Rethinking measurement from the ground up. The Rolling Ruler replaces the rigidity of traditional rulers with a satisfying rotational interface. Roll it across curved surfaces, textiles, or architectural models. The analog dial provides instant readings without batteries or calibration.",
+    status:"Prototype", complexity:"Medium", delight:"★★★★☆" },
+  { id:2, name:"1 oz Super Portable Air Pump", category:"tool", tag:"Micro",
+    description:"The world's smallest air pump. One ounce of pneumatic power that fits on a keychain.",
+    longDesc:"Engineering compressed into its smallest possible form. At just one ounce, this pump challenges every assumption about what portable inflation equipment should look like. USB-C rechargeable with enough power for two full bike tires per charge.",
+    status:"Production", complexity:"High", delight:"★★★★★" },
+  { id:3, name:"Made by MSCHF", category:"play", tag:"Culture",
+    description:"A Phaidon-published retrospective of MSCHF's most provocative drops. Part art book, part cultural artifact.",
+    longDesc:"The definitive record of internet-age product art. MSCHF has blurred every line between commerce, art, and commentary — this book captures that chaos in a beautifully bound format.",
+    status:"Available", complexity:"Low", delight:"★★★★☆" },
+  { id:4, name:"The Big Bullseye Dart Board", category:"play", tag:"Oversized",
+    description:"A dart board where the bullseye is comically large. Because sometimes the game should meet you where you are.",
+    longDesc:"Democratizing darts. The Big Bullseye flips the difficulty curve by making the center target impossible to miss while shrinking the outer rings. A commentary on achievement culture disguised as a pub game.",
+    status:"Concept", complexity:"Low", delight:"★★★★★" },
+  { id:5, name:"Pizza Bag", category:"carry", tag:"Fashion",
+    description:"Premium leather crossbody bag shaped like a slice of pizza. Hand-stitched. Surprisingly functional.",
+    longDesc:"Where Italian leather craftsmanship meets Italian culinary iconography. Each Pizza Bag is hand-cut from full-grain leather with hand-painted pepperoni details. The triangular form factor fits a phone, wallet, and keys.",
+    status:"Limited Run", complexity:"Medium", delight:"★★★★★" },
+  { id:6, name:"The Electric Cord Bag", category:"carry", tag:"Industrial",
+    description:"A handbag designed to look exactly like a coiled orange extension cord. Heavy-duty appearance, luxury construction.",
+    longDesc:"Industrial camouflage for your everyday carry. The Electric Cord Bag replicates the exact color, coil pattern, and plug detail of a 50-foot outdoor extension cord. Made from silicone-coated premium materials.",
+    status:"Prototype", complexity:"High", delight:"★★★★☆" },
+  { id:7, name:"Tea Pot", category:"home", tag:"Essential",
+    description:"A teapot reduced to its absolute essence. No ornament. No excess. Just the purest possible vessel for brewing tea.",
+    longDesc:"Less, but better. This teapot strips away every unnecessary element until only the act of brewing remains. Bone-white porcelain, mathematically proportioned spout, handle engineered for the natural resting angle of the human wrist.",
+    status:"Production", complexity:"Low", delight:"★★★☆☆" },
+  { id:8, name:"Pocket Taco Gaming Console", category:"tech", tag:"Hybrid",
+    description:"A snap-on gaming controller that transforms any smartphone into a handheld console. Bluetooth. Instant play.",
+    longDesc:"The Pocket Taco folds around your phone like a taco shell around its filling. Bluetooth 5.2 provides zero-latency input. Hall-effect joysticks. Mechanical face buttons. Compatible with cloud gaming services.",
+    status:"Production", complexity:"High", delight:"★★★★☆" },
+  { id:9, name:"Portable Solar Coffee Maker", category:"tool", tag:"Off-Grid",
+    description:"A self-contained coffee brewing system powered entirely by sunlight. Bamboo housing. Zero electricity.",
+    longDesc:"Coffee untethered from the grid. Integrated solar thermal collectors heat water to optimal brewing temperature using concentrated sunlight. The bamboo housing provides natural insulation. Brews a full cup in 12 minutes.",
+    status:"Concept", complexity:"Very High", delight:"★★★★★" },
+  { id:10, name:"The Collapsible Everything Shelf", category:"home", tag:"Modular",
+    description:"A furniture system where every piece collapses flat and connects through a universal joint system.",
+    longDesc:"Furniture as a system, not a collection. Every component shares the same joint mechanism, allowing infinite reconfiguration. A shelf becomes a desk becomes a room divider. Powder-coated steel with accent-color tension cables.",
+    status:"Prototype", complexity:"Very High", delight:"★★★★☆" }
+];
+
+// ─── ENVIRONMENT MAP GENERATOR ───
+// Creates a studio-like HDRI environment procedurally for realistic reflections
+function createStudioEnvMap(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+
+  const envScene = new THREE.Scene();
+
+  // Gradient dome — warm top, cool bottom
+  const skyGeo = new THREE.SphereGeometry(50, 64, 32);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: {
+      topColor: { value: new THREE.Color(0.95, 0.93, 0.88) },
+      midColor: { value: new THREE.Color(1.0, 0.98, 0.95) },
+      bottomColor: { value: new THREE.Color(0.85, 0.83, 0.78) }
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 midColor;
+      uniform vec3 bottomColor;
+      varying vec3 vWorldPos;
+      void main() {
+        float h = normalize(vWorldPos).y;
+        vec3 col = h > 0.0 ? mix(midColor, topColor, h) : mix(midColor, bottomColor, -h);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  envScene.add(new THREE.Mesh(skyGeo, skyMat));
+
+  // Studio light panels — bright rectangles for sharp reflections
+  const panelMat1 = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const panelMat2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.4), side: THREE.DoubleSide });
+  const panelMat3 = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 0.75, 0.85), side: THREE.DoubleSide });
+
+  // Key light panel (large, upper right)
+  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), panelMat2);
+  p1.position.set(15, 18, 10);
+  p1.lookAt(0, 0, 0);
+  envScene.add(p1);
+
+  // Fill panel (left, softer)
+  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), panelMat1);
+  p2.position.set(-18, 8, 8);
+  p2.lookAt(0, 0, 0);
+  envScene.add(p2);
+
+  // Rim/back panel (cool tint)
+  const p3 = new THREE.Mesh(new THREE.PlaneGeometry(24, 8), panelMat3);
+  p3.position.set(0, 6, -20);
+  p3.lookAt(0, 0, 0);
+  envScene.add(p3);
+
+  // Floor bounce
+  const p4 = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.88, 0.84), side: THREE.DoubleSide }));
+  p4.position.set(0, -15, 0);
+  p4.rotation.x = Math.PI / 2;
+  envScene.add(p4);
+
+  const envMap = pmrem.fromScene(envScene, 0, 0.1, 100).texture;
+  pmrem.dispose();
+  return envMap;
+}
+
+// ─── 3D SCENE ───
+let sharedEnvMap = null;
+
+class Scene3D {
+  constructor(container, product, isModal = false) {
+    this.container = container;
+    this.product = product;
+    this.isModal = isModal;
+    this.isHovered = false;
+    this.mouseX = 0; this.mouseY = 0;
+    this.targetRotX = 0; this.targetRotY = 0;
+    this.currentRotX = 0; this.currentRotY = 0;
+    this.disposed = false;
+    this.baseY = 0;
+    this.init();
+  }
+
+  init() {
+    const w = this.container.clientWidth || 400;
+    const h = this.container.clientHeight || 300;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xeaeae5);
+
+    this.camera = new THREE.PerspectiveCamera(this.isModal ? 30 : 32, w / h, 0.1, 100);
+    this.camera.position.set(0, 0.3, this.isModal ? 5.5 : 5);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.setSize(w, h);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.physicallyCorrectLights = true;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.outputEncoding = THREE.sRGBEncoding;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.container.appendChild(this.renderer.domElement);
+
+    // Environment map
+    if (!sharedEnvMap) sharedEnvMap = createStudioEnvMap(this.renderer);
+    this.scene.environment = sharedEnvMap;
+
+    // Lights — studio setup
+    const ambient = new THREE.HemisphereLight(0xfff8f0, 0xd4cfc8, 0.5);
+    this.scene.add(ambient);
+
+    const key = new THREE.DirectionalLight(0xfff5e8, 2.5);
+    key.position.set(4, 6, 5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.near = 0.5;
+    key.shadow.camera.far = 20;
+    key.shadow.camera.left = -3;
+    key.shadow.camera.right = 3;
+    key.shadow.camera.top = 3;
+    key.shadow.camera.bottom = -3;
+    key.shadow.bias = -0.0005;
+    key.shadow.radius = 4;
+    this.scene.add(key);
+
+    const fill = new THREE.DirectionalLight(0xe8eeff, 0.8);
+    fill.position.set(-5, 3, 3);
+    this.scene.add(fill);
+
+    const rim = new THREE.DirectionalLight(0xffeedd, 1.2);
+    rim.position.set(0, 2, -5);
+    this.scene.add(rim);
+
+    const bottom = new THREE.DirectionalLight(0xfff8f0, 0.3);
+    bottom.position.set(0, -3, 2);
+    this.scene.add(bottom);
+
+    // Ground
+    const groundGeo = new THREE.PlaneGeometry(12, 12);
+    const groundMat = new THREE.ShadowMaterial({ opacity: 0.15 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -1.35;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    // Ground reflection plane (subtle)
+    const reflGeo = new THREE.PlaneGeometry(12, 12);
+    const reflMat = new THREE.MeshStandardMaterial({
+      color: 0xeaeae5, roughness: 0.85, metalness: 0.0,
+      transparent: true, opacity: 0.6
+    });
+    const refl = new THREE.Mesh(reflGeo, reflMat);
+    refl.rotation.x = -Math.PI / 2;
+    refl.position.y = -1.34;
+    this.scene.add(refl);
+
+    this.group = new THREE.Group();
+    this.createObject(this.product.id);
+    this.scene.add(this.group);
+    this.baseY = this.group.position.y;
+
+    this.container.addEventListener('mouseenter', () => this.isHovered = true);
+    this.container.addEventListener('mouseleave', () => this.isHovered = false);
+    this.container.addEventListener('mousemove', (e) => {
+      const r = this.container.getBoundingClientRect();
+      this.mouseX = ((e.clientX - r.left) / r.width) * 2 - 1;
+      this.mouseY = ((e.clientY - r.top) / r.height) * 2 - 1;
+    });
+
+    this.animate();
+  }
+
+  // PBR material helper
+  mat(color, opts = {}) {
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: opts.roughness ?? 0.4,
+      metalness: opts.metalness ?? 0.0,
+      envMapIntensity: opts.envMapIntensity ?? 1.0,
+      ...opts
+    });
+  }
+
+  createObject(id) {
+    const m = this.mat.bind(this);
+
+    switch(id) {
+      case 1: { // Rolling Ruler
+        // Main wheel body — brushed brass
+        const wheel = new THREE.Mesh(
+          new THREE.CylinderGeometry(1, 1, 0.45, 64),
+          m(0xc8a87c, { roughness: 0.25, metalness: 0.7, envMapIntensity: 1.5 })
+        );
+        wheel.rotation.z = Math.PI / 2;
+        wheel.castShadow = true;
+        this.group.add(wheel);
+
+        // Beveled edge rings
+        [-0.23, 0.23].forEach(x => {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(1, 0.025, 16, 64),
+            m(0x8b7355, { roughness: 0.15, metalness: 0.8 })
+          );
+          ring.rotation.y = Math.PI / 2;
+          ring.position.x = x;
+          this.group.add(ring);
+        });
+
+        // Dial markings — precise etched lines
+        for (let i = 0; i < 36; i++) {
+          const major = i % 9 === 0;
+          const tick = new THREE.Mesh(
+            new THREE.BoxGeometry(0.015, major ? 0.22 : 0.1, 0.47),
+            m(major ? 0x2a1f0e : 0x6b5a3e, { roughness: 0.6, metalness: 0.3 })
+          );
+          const a = (i / 36) * Math.PI * 2;
+          tick.position.set(0, Math.cos(a) * 0.82, Math.sin(a) * 0.82);
+          tick.lookAt(0, 0, 0);
+          tick.rotation.y = Math.PI / 2;
+          this.group.add(tick);
+        }
+
+        // Center hub
+        const hub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.18, 0.48, 32),
+          m(0x666053, { roughness: 0.2, metalness: 0.85, envMapIntensity: 2.0 })
+        );
+        hub.rotation.z = Math.PI / 2;
+        this.group.add(hub);
+
+        // Center pin
+        const pin = new THREE.Mesh(
+          new THREE.SphereGeometry(0.06, 16, 16),
+          m(0xfaf8f0, { roughness: 0.1, metalness: 0.9 })
+        );
+        pin.position.x = 0.25;
+        this.group.add(pin);
+        break;
+      }
+      case 2: { // Air Pump — anodized aluminum
+        const bodyGeo = new THREE.CylinderGeometry(0.48, 0.52, 1.3, 48);
+        const body = new THREE.Mesh(bodyGeo,
+          m(0xf59e0b, { roughness: 0.12, metalness: 0.65, envMapIntensity: 1.8 })
+        );
+        body.castShadow = true;
+        this.group.add(body);
+
+        // Top cap — dark aluminum
+        const cap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.49, 0.49, 0.08, 48),
+          m(0x3d3d3d, { roughness: 0.2, metalness: 0.85 })
+        );
+        cap.position.y = 0.69;
+        this.group.add(cap);
+
+        // Nozzle
+        const nozzle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.1, 0.35, 24),
+          m(0x555555, { roughness: 0.15, metalness: 0.9, envMapIntensity: 2.0 })
+        );
+        nozzle.position.y = 0.9;
+        this.group.add(nozzle);
+
+        // Grip band — rubber
+        const grip = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.505, 0.535, 0.4, 48),
+          m(0x2a2a2a, { roughness: 0.85, metalness: 0.0 })
+        );
+        grip.position.y = -0.25;
+        this.group.add(grip);
+
+        // Grip texture lines
+        for (let i = 0; i < 20; i++) {
+          const line = new THREE.Mesh(
+            new THREE.BoxGeometry(0.008, 0.35, 0.008),
+            m(0x1a1a1a, { roughness: 0.9 })
+          );
+          const a = (i / 20) * Math.PI * 2;
+          line.position.set(Math.cos(a) * 0.54, -0.25, Math.sin(a) * 0.54);
+          line.lookAt(0, -0.25, 0);
+          this.group.add(line);
+        }
+
+        // Status LED
+        const led = new THREE.Mesh(
+          new THREE.SphereGeometry(0.03, 12, 12),
+          m(0x22c55e, { roughness: 0.1, emissive: 0x22c55e, emissiveIntensity: 0.8 })
+        );
+        led.position.set(0, 0.5, 0.49);
+        this.group.add(led);
+
+        // Bottom ring
+        const btm = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.53, 0.53, 0.05, 48),
+          m(0x3d3d3d, { roughness: 0.2, metalness: 0.85 })
+        );
+        btm.position.y = -0.67;
+        this.group.add(btm);
+        break;
+      }
+      case 3: { // Book — cloth + paper
+        // Cover
+        const cover = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 1.75, 0.28),
+          m(0xb0aca2, { roughness: 0.75, metalness: 0.0 })
+        );
+        cover.castShadow = true;
+        this.group.add(cover);
+
+        // Pages block
+        const pages = new THREE.Mesh(
+          new THREE.BoxGeometry(1.22, 1.67, 0.22),
+          m(0xfaf5eb, { roughness: 0.95, metalness: 0.0 })
+        );
+        pages.position.x = 0.02;
+        this.group.add(pages);
+
+        // Spine
+        const spine = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 1.75, 0.28),
+          m(0x8a8578, { roughness: 0.5, metalness: 0.05 })
+        );
+        spine.position.x = -0.68;
+        this.group.add(spine);
+
+        // Title rectangle (red accent)
+        const title = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 0.65, 0.008),
+          m(0xe63e21, { roughness: 0.7, metalness: 0.0 })
+        );
+        title.position.set(0.05, 0.15, 0.145);
+        this.group.add(title);
+
+        // "MSCHF" text block impression
+        const textBlock = new THREE.Mesh(
+          new THREE.BoxGeometry(0.5, 0.12, 0.003),
+          m(0x1a1a1a, { roughness: 0.4, metalness: 0.1 })
+        );
+        textBlock.position.set(0.05, -0.5, 0.145);
+        this.group.add(textBlock);
+
+        // Publisher mark
+        const pubMark = new THREE.Mesh(
+          new THREE.BoxGeometry(0.2, 0.06, 0.003),
+          m(0x666666, { roughness: 0.5 })
+        );
+        pubMark.position.set(0.05, -0.7, 0.145);
+        this.group.add(pubMark);
+        break;
+      }
+      case 4: { // Dart Board — cork + paint
+        // Base disc — cork texture
+        const board = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.2, 1.2, 0.18, 64),
+          m(0x2a2a28, { roughness: 0.75, metalness: 0.0 })
+        );
+        board.rotation.x = Math.PI / 2;
+        board.castShadow = true;
+        this.group.add(board);
+
+        // Oversized bullseye (the joke)
+        const bullseye = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.75, 0.75, 0.19, 64),
+          m(0xdc2626, { roughness: 0.55, metalness: 0.0 })
+        );
+        bullseye.rotation.x = Math.PI / 2;
+        this.group.add(bullseye);
+
+        // Cream ring
+        const cream = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.35, 0.195, 48),
+          m(0xfaf5eb, { roughness: 0.6 })
+        );
+        cream.rotation.x = Math.PI / 2;
+        this.group.add(cream);
+
+        // Center bullseye dot
+        const dot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.1, 0.2, 32),
+          m(0xdc2626, { roughness: 0.5 })
+        );
+        dot.rotation.x = Math.PI / 2;
+        this.group.add(dot);
+
+        // Wire number ring — chrome
+        const wire = new THREE.Mesh(
+          new THREE.TorusGeometry(1.2, 0.025, 12, 64),
+          m(0xcccccc, { roughness: 0.1, metalness: 0.95, envMapIntensity: 2.5 })
+        );
+        this.group.add(wire);
+
+        // Segment dividers
+        for (let i = 0; i < 20; i++) {
+          const div = new THREE.Mesh(
+            new THREE.BoxGeometry(0.012, 1.1, 0.008),
+            m(0xaaaaaa, { roughness: 0.15, metalness: 0.9 })
+          );
+          const a = (i / 20) * Math.PI * 2;
+          div.position.z = 0.1;
+          div.rotation.z = a;
+          this.group.add(div);
+        }
+
+        // Outer wire
+        const outerWire = new THREE.Mesh(
+          new THREE.TorusGeometry(0.95, 0.015, 8, 64),
+          m(0xcccccc, { roughness: 0.1, metalness: 0.95 })
+        );
+        this.group.add(outerWire);
+        break;
+      }
+      case 5: { // Pizza Bag — leather
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 1.15);
+        shape.quadraticCurveTo(-0.05, 1.1, -0.95, -0.55);
+        shape.lineTo(0.95, -0.55);
+        shape.quadraticCurveTo(0.05, 1.1, 0, 1.15);
+        const ext = { depth: 0.38, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 5 };
+        const pizza = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(shape, ext),
+          m(0xa0592a, { roughness: 0.65, metalness: 0.0 })
+        );
+        pizza.position.set(0, -0.15, -0.19);
+        pizza.castShadow = true;
+        this.group.add(pizza);
+
+        // Pepperoni — glossy
+        const pepPos = [[0, 0.35], [-0.3, -0.05], [0.28, -0.15], [0.05, -0.35], [-0.15, 0.15]];
+        pepPos.forEach(([x, y], i) => {
+          const pep = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.1, 0.11, 0.4, 24),
+            m(i % 2 === 0 ? 0xc62828 : 0xb71c1c, { roughness: 0.4, metalness: 0.05 })
+          );
+          pep.rotation.x = Math.PI / 2;
+          pep.position.set(x, y, 0);
+          this.group.add(pep);
+        });
+
+        // Strap — darker leather
+        const strap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.7, 0.025),
+          m(0x5c3317, { roughness: 0.7 })
+        );
+        strap.position.set(0.55, 0.55, 0.19);
+        strap.rotation.z = -0.4;
+        this.group.add(strap);
+
+        // Clasp — metal
+        const clasp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.04, 12, 12),
+          m(0xcccccc, { roughness: 0.1, metalness: 0.95 })
+        );
+        clasp.position.set(0.7, 0.25, 0.19);
+        this.group.add(clasp);
+
+        // Stitch line (subtle)
+        const stitch = new THREE.Mesh(
+          new THREE.TorusGeometry(0.6, 0.008, 4, 48, Math.PI * 1.5),
+          m(0x7a4a28, { roughness: 0.8 })
+        );
+        stitch.position.z = 0.2;
+        stitch.rotation.z = Math.PI / 4;
+        this.group.add(stitch);
+        break;
+      }
+      case 6: { // Electric Cord — PVC/rubber
+        // Coiled cord rings
+        for (let i = 0; i < 6; i++) {
+          const t = i / 5;
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.75 + t * 0.05, 0.14 - t * 0.01, 24, 64),
+            m(0xea580c, { roughness: 0.3, metalness: 0.05, envMapIntensity: 0.8 })
+          );
+          ring.position.y = (i - 2.5) * 0.1;
+          ring.rotation.x = t * 0.08;
+          ring.castShadow = true;
+          this.group.add(ring);
+        }
+
+        // Handle — matching cord
+        const handle = new THREE.Mesh(
+          new THREE.TorusGeometry(0.3, 0.08, 16, 32, Math.PI),
+          m(0xea580c, { roughness: 0.3, metalness: 0.05 })
+        );
+        handle.position.y = 0.65;
+        handle.rotation.x = Math.PI;
+        this.group.add(handle);
+
+        // Plug body
+        const plugBody = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.4, 0.16),
+          m(0xf5f0e8, { roughness: 0.3, metalness: 0.0 })
+        );
+        plugBody.position.set(0.82, -0.5, 0);
+        this.group.add(plugBody);
+
+        // Plug prongs — metal
+        [0.05, -0.05].forEach(z => {
+          const prong = new THREE.Mesh(
+            new THREE.BoxGeometry(0.02, 0.15, 0.04),
+            m(0xcccccc, { roughness: 0.1, metalness: 0.95, envMapIntensity: 2.0 })
+          );
+          prong.position.set(0.82, -0.78, z);
+          this.group.add(prong);
+        });
+
+        // Cord from plug
+        const cord = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 0.3, 12),
+          m(0xea580c, { roughness: 0.35 })
+        );
+        cord.position.set(0.82, -0.2, 0);
+        this.group.add(cord);
+        break;
+      }
+      case 7: { // Tea Pot — fine porcelain
+        const porcelain = (r = 0.08) => m(0xfcfaf7, { roughness: r, metalness: 0.02, envMapIntensity: 1.2 });
+
+        // Body — lathe profile for organic shape
+        const pts = [];
+        for (let i = 0; i <= 20; i++) {
+          const t = i / 20;
+          const r = Math.sin(t * Math.PI) * 0.78 + 0.05;
+          pts.push(new THREE.Vector2(r, t * 1.4 - 0.7));
+        }
+        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), porcelain(0.06));
+        body.castShadow = true;
+        this.group.add(body);
+
+        // Lid
+        const lidPts = [];
+        for (let i = 0; i <= 10; i++) {
+          const t = i / 10;
+          const r = (1 - t * t) * 0.42;
+          lidPts.push(new THREE.Vector2(r, t * 0.25 + 0.72));
+        }
+        this.group.add(new THREE.Mesh(new THREE.LatheGeometry(lidPts, 48), porcelain(0.05)));
+
+        // Knob
+        this.group.add((() => {
+          const k = new THREE.Mesh(
+            new THREE.SphereGeometry(0.07, 24, 24),
+            porcelain(0.04)
+          );
+          k.position.y = 1.02;
+          return k;
+        })());
+
+        // Spout — tapered cylinder
+        const spout = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.11, 0.65, 24),
+          porcelain(0.06)
+        );
+        spout.position.set(0.8, 0.22, 0);
+        spout.rotation.z = -0.7;
+        this.group.add(spout);
+
+        // Handle — torus arc
+        const handle = new THREE.Mesh(
+          new THREE.TorusGeometry(0.32, 0.045, 24, 32, Math.PI * 0.85),
+          porcelain(0.06)
+        );
+        handle.position.set(-0.7, 0.2, 0);
+        handle.rotation.y = Math.PI / 2;
+        handle.rotation.x = 0.15;
+        this.group.add(handle);
+
+        this.group.position.y = -0.15;
+        break;
+      }
+      case 8: { // Gaming Console
+        // Phone — glass + aluminum
+        const phone = new THREE.Mesh(
+          new THREE.BoxGeometry(0.7, 1.4, 0.07),
+          m(0x1a1a1a, { roughness: 0.15, metalness: 0.7, envMapIntensity: 1.5 })
+        );
+        phone.castShadow = true;
+        this.group.add(phone);
+
+        // Screen — glossy glass
+        const screen = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 1.3, 0.005),
+          m(0x1e3a5f, { roughness: 0.02, metalness: 0.1, emissive: 0x0f2847, emissiveIntensity: 0.4, envMapIntensity: 2.0 })
+        );
+        screen.position.z = 0.038;
+        this.group.add(screen);
+
+        // Screen content bar
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.5, 0.04, 0.001),
+          m(0x3b82f6, { emissive: 0x3b82f6, emissiveIntensity: 0.6, roughness: 0.1 })
+        );
+        bar.position.set(0, 0.4, 0.042);
+        this.group.add(bar);
+
+        // Controller grips — matte plastic
+        const gripMat = m(0xf0ede8, { roughness: 0.5, metalness: 0.0 });
+        [-0.55, 0.55].forEach(x => {
+          const grip = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, 1.25, 0.16),
+            gripMat
+          );
+          grip.position.set(x, 0, -0.03);
+          grip.castShadow = true;
+          this.group.add(grip);
+
+          // Grip rounded edges
+          const edge = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.08, 1.25, 16),
+            gripMat
+          );
+          edge.position.set(x + (x > 0 ? 0.21 : -0.21), 0, -0.03);
+          this.group.add(edge);
+        });
+
+        // D-pad
+        [new THREE.BoxGeometry(0.22, 0.07, 0.025), new THREE.BoxGeometry(0.07, 0.22, 0.025)].forEach(g => {
+          const d = new THREE.Mesh(g, m(0x333333, { roughness: 0.6 }));
+          d.position.set(-0.55, 0.18, 0.06);
+          this.group.add(d);
+        });
+
+        // ABXY buttons
+        const bc = [0xef4444, 0x3b82f6, 0x22c55e, 0xeab308];
+        const bp = [[0,0.1],[0.1,0],[0,-0.1],[-0.1,0]];
+        bp.forEach(([dx,dy], i) => {
+          const btn = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.04, 0.025, 16),
+            m(bc[i], { roughness: 0.25, metalness: 0.1, envMapIntensity: 0.5 })
+          );
+          btn.rotation.x = Math.PI / 2;
+          btn.position.set(0.55 + dx, dy, 0.06);
+          this.group.add(btn);
+        });
+
+        // Joystick nubs
+        [-0.55, 0.55].forEach((x, i) => {
+          const nub = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.07, 0.03, 20),
+            m(0x222222, { roughness: 0.5, metalness: 0.2 })
+          );
+          nub.rotation.x = Math.PI / 2;
+          nub.position.set(x, i === 0 ? -0.15 : 0.18, 0.06);
+          this.group.add(nub);
+        });
+        break;
+      }
+      case 9: { // Solar Coffee Maker — bamboo + glass + metal
+        // Bamboo body — warm wood
+        const bodyPts = [];
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16;
+          const r = 0.48 + Math.sin(t * Math.PI) * 0.12;
+          bodyPts.push(new THREE.Vector2(r, t * 1.5 - 0.75));
+        }
+        const body = new THREE.Mesh(
+          new THREE.LatheGeometry(bodyPts, 48),
+          m(0xc4956a, { roughness: 0.65, metalness: 0.0 })
+        );
+        body.castShadow = true;
+        this.group.add(body);
+
+        // Wood grain vertical lines
+        for (let i = 0; i < 12; i++) {
+          const line = new THREE.Mesh(
+            new THREE.BoxGeometry(0.004, 1.4, 0.004),
+            m(0x9a7350, { roughness: 0.8 })
+          );
+          const a = (i / 12) * Math.PI * 2;
+          line.position.set(Math.cos(a) * 0.54, 0, Math.sin(a) * 0.54);
+          this.group.add(line);
+        }
+
+        // Glass carafe insert (top)
+        const glass = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.4, 0.5, 32),
+          m(0xd4e4d4, { roughness: 0.02, metalness: 0.05, transparent: true, opacity: 0.4, envMapIntensity: 2.0 })
+        );
+        glass.position.y = 0.6;
+        this.group.add(glass);
+
+        // Solar collector — polished metal cone
+        const collector = new THREE.Mesh(
+          new THREE.ConeGeometry(0.6, 0.45, 48),
+          m(0x888888, { roughness: 0.05, metalness: 0.95, envMapIntensity: 3.0 })
+        );
+        collector.position.y = 1.1;
+        this.group.add(collector);
+
+        // Top knob
+        const knob = new THREE.Mesh(
+          new THREE.SphereGeometry(0.06, 16, 16),
+          m(0x555555, { roughness: 0.1, metalness: 0.9 })
+        );
+        knob.position.y = 1.4;
+        this.group.add(knob);
+
+        // Metal base ring
+        const base = new THREE.Mesh(
+          new THREE.TorusGeometry(0.5, 0.025, 12, 48),
+          m(0x777777, { roughness: 0.1, metalness: 0.9, envMapIntensity: 2.0 })
+        );
+        base.position.y = -0.75;
+        base.rotation.x = Math.PI / 2;
+        this.group.add(base);
+
+        // Mid band
+        const band = new THREE.Mesh(
+          new THREE.TorusGeometry(0.55, 0.018, 8, 48),
+          m(0x888888, { roughness: 0.1, metalness: 0.9 })
+        );
+        band.position.y = 0.1;
+        band.rotation.x = Math.PI / 2;
+        this.group.add(band);
+
+        this.group.position.y = -0.05;
+        break;
+      }
+      case 10: { // Collapsible Shelf — powder-coated steel + cables
+        const steel = m(0x3a3a3a, { roughness: 0.35, metalness: 0.75, envMapIntensity: 1.5 });
+        const cable = m(0xeab308, { roughness: 0.3, metalness: 0.2, envMapIntensity: 0.8 });
+
+        // Vertical posts — round tube
+        const corners = [[-0.8, -0.25], [-0.8, 0.25], [0.8, -0.25], [0.8, 0.25]];
+        corners.forEach(([x, z]) => {
+          const post = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.025, 0.025, 2.3, 16),
+            steel
+          );
+          post.position.set(x, 0, z);
+          post.castShadow = true;
+          this.group.add(post);
+
+          // End caps
+          [-1.15, 1.15].forEach(y => {
+            const cap = new THREE.Mesh(
+              new THREE.SphereGeometry(0.028, 12, 12),
+              steel
+            );
+            cap.position.set(x, y, z);
+            this.group.add(cap);
+          });
+        });
+
+        // Shelves — frosted glass-like
+        const shelfMat = m(0x8a8a80, { roughness: 0.25, metalness: 0.4, envMapIntensity: 1.2 });
+        [-0.7, 0.05, 0.75].forEach(y => {
+          const shelf = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 0.035, 0.5),
+            shelfMat
+          );
+          shelf.position.y = y;
+          shelf.castShadow = true;
+          this.group.add(shelf);
+
+          // Shelf edge highlight
+          const edge = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 0.003, 0.003),
+            m(0xbbbbbb, { roughness: 0.1, metalness: 0.9 })
+          );
+          edge.position.set(0, y + 0.018, 0.25);
+          this.group.add(edge);
+        });
+
+        // X-brace tension cables
+        const addCable = (y1, y2, z) => {
+          const dy = y2 - y1;
+          const dx = 1.6;
+          const len = Math.sqrt(dx * dx + dy * dy);
+          const c = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.012, 0.012, len, 8),
+            cable
+          );
+          c.position.set(0, (y1 + y2) / 2, z);
+          c.rotation.z = Math.atan2(dx, dy);
+          this.group.add(c);
+        };
+        addCable(-0.7, 0.75, 0.27);
+        addCable(0.75, -0.7, 0.27);
+
+        // Cable cross joint
+        const joint = new THREE.Mesh(
+          new THREE.SphereGeometry(0.035, 12, 12),
+          m(0xd4a017, { roughness: 0.2, metalness: 0.6 })
+        );
+        joint.position.set(0, 0.025, 0.27);
+        this.group.add(joint);
+
+        this.group.scale.set(0.85, 0.85, 0.85);
+        break;
+      }
+    }
+  }
+
+  animate() {
+    if (this.disposed) return;
+    requestAnimationFrame(() => this.animate());
+    const t = performance.now() * 0.001;
+
+    if (this.isHovered) {
+      this.targetRotY = this.mouseX * Math.PI * 0.6;
+      this.targetRotX = this.mouseY * Math.PI * 0.2;
+    } else {
+      this.targetRotY = Math.sin(t * 0.35) * 0.25 + t * 0.12;
+      this.targetRotX = Math.sin(t * 0.25) * 0.08;
+    }
+
+    const spd = this.isHovered ? 0.08 : 0.025;
+    this.currentRotX += (this.targetRotX - this.currentRotX) * spd;
+    this.currentRotY += (this.targetRotY - this.currentRotY) * spd;
+
+    this.group.rotation.x = this.currentRotX;
+    this.group.rotation.y = this.currentRotY;
+    this.group.position.y = this.baseY + Math.sin(t * 1.2) * 0.015;
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  resize() {
+    if (this.disposed) return;
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+
+  dispose() {
+    this.disposed = true;
+    if (this.renderer) {
+      this.renderer.dispose();
+      if (this.renderer.domElement?.parentNode)
+        this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+    }
+  }
+}
+
+// ─── GRID ───
+const grid = document.getElementById('productGrid');
+let activeScenes = [];
+
+function disposeScenes() { activeScenes.forEach(s => s.dispose()); activeScenes = []; }
+
+function renderProducts(filter = 'all') {
+  disposeScenes();
+  grid.innerHTML = '';
+  const filtered = filter === 'all' ? products : products.filter(p => p.category === filter);
+  filtered.forEach((product, i) => {
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    card.innerHTML = `
+      <div class="card-image"><span class="card-number">${String(product.id).padStart(2,'0')}</span></div>
+      <div class="card-body">
+        <div class="card-category">${product.category}</div>
+        <div class="card-title">${product.name}</div>
+        <div class="card-description">${product.description}</div>
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">${product.tag}</span>
+        <div class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>`;
+    card.addEventListener('click', () => openModal(product));
+    grid.appendChild(card);
+    setTimeout(() => {
+      card.classList.add('visible');
+      activeScenes.push(new Scene3D(card.querySelector('.card-image'), product));
+    }, 80 * i);
+  });
+}
+
+// ─── FILTERS ───
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderProducts(btn.dataset.filter);
+  });
+});
+
+// ─── MODAL ───
+const overlay = document.getElementById('modalOverlay');
+let modalScene = null;
+
+function openModal(product) {
+  if (modalScene) { modalScene.dispose(); modalScene = null; }
+  document.getElementById('modalCategory').textContent = product.category;
+  document.getElementById('modalTitle').textContent = product.name;
+  document.getElementById('modalDesc').textContent = product.longDesc;
+  document.getElementById('modalCatDetail').textContent = product.category.charAt(0).toUpperCase() + product.category.slice(1);
+  document.getElementById('modalStatus').textContent = product.status;
+  document.getElementById('modalComplexity').textContent = product.complexity;
+  document.getElementById('modalDelight').textContent = product.delight;
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => {
+    const c = document.getElementById('modal3dContainer');
+    const old = c.querySelector('canvas');
+    if (old) old.remove();
+    modalScene = new Scene3D(c, product, true);
+  }, 100);
+}
+
+function closeModal() {
+  overlay.classList.remove('active');
+  document.body.style.overflow = '';
+  if (modalScene) { modalScene.dispose(); modalScene = null; }
+}
+document.getElementById('modalClose').addEventListener('click', e => { e.stopPropagation(); closeModal(); });
+overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+window.addEventListener('resize', () => { activeScenes.forEach(s => s.resize()); if (modalScene) modalScene.resize(); });
+window.addEventListener('scroll', () => { document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60); });
+
+function animateCount(target) {
+  const el = document.getElementById('countDisplay');
+  let c = 0; const step = Math.ceil(target / 30);
+  const iv = setInterval(() => { c += step; if (c >= target) { c = target; clearInterval(iv); } el.textContent = String(c).padStart(2,'0'); }, 40);
+}
+
+renderProducts();
+setTimeout(() => animateCount(products.length), 600);
+</script>
+</body>
+</html>
